@@ -13,14 +13,20 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SettingsService _settingsService;
     private readonly BingImageService _bingImageService;
     private readonly WallpaperService _wallpaperService;
+    private readonly StartupService _startupService;
     private readonly AppSettings _settings;
     private bool _suppressPersist;
 
-    public MainViewModel(SettingsService settingsService, BingImageService bingImageService, WallpaperService wallpaperService)
+    public MainViewModel(
+        SettingsService settingsService,
+        BingImageService bingImageService,
+        WallpaperService wallpaperService,
+        StartupService startupService)
     {
         _settingsService = settingsService;
         _bingImageService = bingImageService;
         _wallpaperService = wallpaperService;
+        _startupService = startupService;
         _settings = settingsService.Load();
 
         _suppressPersist = true;
@@ -28,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshIntervalMinutes = _settings.RefreshIntervalMinutes;
         WallpaperStyle = _settings.WallpaperStyle;
         CountryCode = MarketMapper.NormalizeCountryCode(_settings.CountryCode);
+        StartWithWindows = _startupService.IsEnabled();
         SelectedPage = "Home";
         _suppressPersist = false;
     }
@@ -55,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _autoRefresh;
+
+    [ObservableProperty]
+    private bool _startWithWindows;
 
     [ObservableProperty]
     private int _refreshIntervalMinutes;
@@ -229,6 +239,28 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     partial void OnAutoRefreshChanged(bool value) => PersistSettings();
+
+    partial void OnStartWithWindowsChanged(bool value)
+    {
+        if (_suppressPersist)
+        {
+            return;
+        }
+
+        try
+        {
+            _startupService.SetEnabled(value);
+            PersistSettings();
+            StatusText = value ? "已开启跟随系统启动。" : "已关闭跟随系统启动。";
+        }
+        catch (Exception ex)
+        {
+            _suppressPersist = true;
+            StartWithWindows = _startupService.IsEnabled();
+            _suppressPersist = false;
+            StatusText = $"设置开机启动失败：{ex.Message}";
+        }
+    }
 
     partial void OnRefreshIntervalMinutesChanged(int value)
     {
@@ -461,6 +493,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _settings.AutoRefresh = AutoRefresh;
+        _settings.StartWithWindows = StartWithWindows;
         _settings.RefreshIntervalMinutes = RefreshIntervalMinutes;
         _settings.WallpaperStyle = WallpaperStyles.Normalize(WallpaperStyle);
         _settings.CountryCode = MarketMapper.NormalizeCountryCode(CountryCode);

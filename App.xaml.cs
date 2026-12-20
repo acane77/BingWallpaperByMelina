@@ -30,7 +30,8 @@ public partial class App : Application
         SettingsService settingsService = new();
         BingImageService bingImageService = new();
         WallpaperService wallpaperService = new();
-        MainViewModel viewModel = new(settingsService, bingImageService, wallpaperService);
+        StartupService startupService = new();
+        MainViewModel viewModel = new(settingsService, bingImageService, wallpaperService, startupService);
 
         _mainWindow = new MainWindow(viewModel);
         MainWindow = _mainWindow;

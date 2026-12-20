@@ -8,6 +8,9 @@ public sealed partial class AppSettings : ObservableObject
     private bool _autoRefresh = true;
 
     [ObservableProperty]
+    private bool _startWithWindows;
+
+    [ObservableProperty]
     private int _refreshIntervalMinutes = 30;
 
     [ObservableProperty]
