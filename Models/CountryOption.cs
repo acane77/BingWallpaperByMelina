@@ -1,16 +1,19 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace BingWallpaperMelina.Models;
 
-public sealed class CountryOption
+public sealed partial class CountryOption : ObservableObject
 {
     public CountryOption(string code, string displayName)
     {
         Code = code;
-        DisplayName = displayName;
+        _displayName = displayName;
     }
 
     public string Code { get; }
 
-    public string DisplayName { get; }
+    [ObservableProperty]
+    private string _displayName;
 
     public override string ToString() => DisplayName;
 }

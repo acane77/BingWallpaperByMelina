@@ -10,7 +10,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="主题"
+        <TextBlock Text="{Binding Strings[Themes]}"
                    FontSize="16"
                    FontWeight="SemiBold"
                    Margin="0,0,0,12" />
@@ -60,11 +60,11 @@
                        FontSize="12"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        TextWrapping="Wrap" />
-            <ui:Button Content="应用为壁纸"
+            <ui:Button Content="{Binding Strings[ApplyWallpaper]}"
                        Appearance="Primary"
                        HorizontalAlignment="Stretch"
                        Command="{Binding ApplySelectedCommand}" />
-            <ui:Button Content="保存到本地"
+            <ui:Button Content="{Binding Strings[SaveLocal]}"
                        Margin="0,8,0,0"
                        HorizontalAlignment="Stretch"
                        Command="{Binding SaveSelectedCommand}" />

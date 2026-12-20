@@ -8,6 +8,13 @@ namespace BingWallpaperMelina.Services;
 
 public sealed class WallpaperService
 {
+    private readonly LocalizationService _localization;
+
+    public WallpaperService(LocalizationService localization)
+    {
+        _localization = localization;
+    }
+
     private const int SpiSetDeskWallpaper = 20;
     private const int SpiGetDeskWallpaper = 0x0073;
     private const int SpifUpdateIniFile = 0x01;
@@ -23,7 +30,7 @@ public sealed class WallpaperService
     {
         string normalized = WallpaperStyles.Normalize(style);
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", writable: true)
-            ?? throw new InvalidOperationException("无法打开桌面壁纸注册表项。");
+            ?? throw new InvalidOperationException(_localization["WallpaperRegistryFailed"]);
 
         key.SetValue("WallpaperStyle", WallpaperStyles.RegistryValues[normalized]);
         key.SetValue("TileWallpaper", normalized.Equals("Tile", StringComparison.OrdinalIgnoreCase) ? "1" : "0");
@@ -31,7 +38,7 @@ public sealed class WallpaperService
         int result = SystemParametersInfo(SpiSetDeskWallpaper, 0, imagePath, SpifUpdateIniFile | SpifSendChange);
         if (result == 0)
         {
-            throw new InvalidOperationException("设置桌面壁纸失败。");
+            throw new InvalidOperationException(_localization["WallpaperApplyFailed"]);
         }
     }
 

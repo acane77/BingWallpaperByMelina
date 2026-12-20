@@ -10,10 +10,12 @@ namespace BingWallpaperMelina.Services;
 public sealed class BingImageService
 {
     private static readonly HttpClient Http = CreateClient();
+    private readonly LocalizationService _localization;
     private readonly string _cacheDirectory;
 
-    public BingImageService()
+    public BingImageService(LocalizationService localization)
     {
+        _localization = localization;
         _cacheDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "BingWallpaperMelina",
@@ -139,7 +141,7 @@ public sealed class BingImageService
     {
         if (string.IsNullOrWhiteSpace(image.LocalPath) || !File.Exists(image.LocalPath))
         {
-            throw new InvalidOperationException("图片尚未下载完成。");
+            throw new InvalidOperationException(_localization["ImageNotDownloaded"]);
         }
 
         string wallpaperPath = Path.Combine(_cacheDirectory, $"wallpaper-{DateTime.Now:yyyyMMddHHmmssfff}.jpg");
@@ -152,7 +154,7 @@ public sealed class BingImageService
     {
         if (string.IsNullOrWhiteSpace(image.LocalPath) || !File.Exists(image.LocalPath))
         {
-            throw new InvalidOperationException("图片尚未下载完成。");
+            throw new InvalidOperationException(_localization["ImageNotDownloaded"]);
         }
 
         string? directory = Path.GetDirectoryName(destinationPath);
@@ -307,11 +309,11 @@ public sealed class BingImageService
         return "https://www.bing.com" + path;
     }
 
-    private static string ExtractTitle(string copyright)
+    private string ExtractTitle(string copyright)
     {
         if (string.IsNullOrWhiteSpace(copyright))
         {
-            return "Bing 每日图片";
+            return _localization["FallbackTitle"];
         }
 
         int index = copyright.IndexOf(" (", StringComparison.Ordinal);

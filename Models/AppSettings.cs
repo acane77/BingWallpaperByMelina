@@ -5,10 +5,16 @@ namespace BingWallpaperMelina.Models;
 public sealed partial class AppSettings : ObservableObject
 {
     [ObservableProperty]
+    private string _language = "System";
+
+    [ObservableProperty]
     private bool _autoRefresh = true;
 
     [ObservableProperty]
     private bool _startWithWindows;
+
+    [ObservableProperty]
+    private bool _hideAppOnBlur;
 
     [ObservableProperty]
     private int _refreshIntervalMinutes = 30;

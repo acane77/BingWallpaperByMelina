@@ -61,7 +61,7 @@ public partial class MainWindow : FluentWindow
 
     private void MainWindow_Deactivated(object? sender, EventArgs e)
     {
-        if (DialogGuard.IsOpen)
+        if (DialogGuard.IsOpen || !_viewModel.HideAppOnBlur)
         {
             return;
         }

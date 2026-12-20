@@ -12,7 +12,10 @@ public partial class App : Application
     private const string MutexName = "BingWallpaperMelina.SingleInstance";
     private Mutex? _mutex;
     private Forms.NotifyIcon? _trayIcon;
+    private Forms.ToolStripMenuItem? _trayOpenItem;
+    private Forms.ToolStripMenuItem? _trayExitItem;
     private MainWindow? _mainWindow;
+    private LocalizationService? _localization;
     private bool _ownsMutex;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -27,12 +30,15 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        LocalizationService localization = new();
         SettingsService settingsService = new();
-        BingImageService bingImageService = new();
-        WallpaperService wallpaperService = new();
-        StartupService startupService = new();
-        MainViewModel viewModel = new(settingsService, bingImageService, wallpaperService, startupService);
+        BingImageService bingImageService = new(localization);
+        WallpaperService wallpaperService = new(localization);
+        StartupService startupService = new(localization);
+        MainViewModel viewModel = new(settingsService, bingImageService, wallpaperService, startupService, localization);
 
+        _localization = localization;
+        _localization.LanguageChanged += Localization_LanguageChanged;
         _mainWindow = new MainWindow(viewModel);
         MainWindow = _mainWindow;
         CreateTrayIcon();
@@ -41,6 +47,11 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_localization is not null)
+        {
+            _localization.LanguageChanged -= Localization_LanguageChanged;
+        }
+
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = false;
@@ -61,16 +72,36 @@ public partial class App : Application
     {
         _trayIcon = new Forms.NotifyIcon
         {
-            Text = "Melina Bing Wallpaper",
+            Text = _localization?["AppName"] ?? "Melina Bing Wallpaper",
             Visible = true,
             Icon = LoadTrayIcon()
         };
 
         Forms.ContextMenuStrip menu = new();
-        menu.Items.Add("打开", null, (_, _) => _mainWindow?.ShowAtBottomRight());
-        menu.Items.Add("退出", null, (_, _) => ExitFromTray());
+        _trayOpenItem = new Forms.ToolStripMenuItem(_localization?["TrayOpen"] ?? "Open", null, (_, _) => _mainWindow?.ShowAtBottomRight());
+        _trayExitItem = new Forms.ToolStripMenuItem(_localization?["TrayExit"] ?? "Exit", null, (_, _) => ExitFromTray());
+        menu.Items.Add(_trayOpenItem);
+        menu.Items.Add(_trayExitItem);
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.MouseClick += TrayIcon_MouseClick;
+    }
+
+    private void Localization_LanguageChanged(object? sender, EventArgs e)
+    {
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Text = _localization?["AppName"] ?? "Melina Bing Wallpaper";
+        }
+
+        if (_trayOpenItem is not null)
+        {
+            _trayOpenItem.Text = _localization?["TrayOpen"] ?? "Open";
+        }
+
+        if (_trayExitItem is not null)
+        {
+            _trayExitItem.Text = _localization?["TrayExit"] ?? "Exit";
+        }
     }
 
     private void TrayIcon_MouseClick(object? sender, Forms.MouseEventArgs e)

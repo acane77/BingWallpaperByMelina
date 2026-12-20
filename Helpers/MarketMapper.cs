@@ -47,46 +47,17 @@ public static class MarketMapper
         ["PT"] = "pt-PT"
     };
 
-    public static IReadOnlyList<CountryOption> CountryOptions { get; } =
+    public static readonly string[] CountryCodes =
     [
-        new("CN", "中国（CN）"),
-        new("HK", "中国香港（HK）"),
-        new("TW", "中国台湾（TW）"),
-        new("US", "美国（US）"),
-        new("GB", "英国（GB）"),
-        new("JP", "日本（JP）"),
-        new("KR", "韩国（KR）"),
-        new("DE", "德国（DE）"),
-        new("FR", "法国（FR）"),
-        new("CA", "加拿大（CA）"),
-        new("AU", "澳大利亚（AU）"),
-        new("IN", "印度（IN）"),
-        new("BR", "巴西（BR）"),
-        new("IT", "意大利（IT）"),
-        new("ES", "西班牙（ES）"),
-        new("RU", "俄罗斯（RU）"),
-        new("NL", "荷兰（NL）"),
-        new("SE", "瑞典（SE）"),
-        new("NO", "挪威（NO）"),
-        new("DK", "丹麦（DK）"),
-        new("FI", "芬兰（FI）"),
-        new("PL", "波兰（PL）"),
-        new("TR", "土耳其（TR）"),
-        new("MX", "墨西哥（MX）"),
-        new("NZ", "新西兰（NZ）"),
-        new("ZA", "南非（ZA）"),
-        new("SG", "新加坡（SG）"),
-        new("MY", "马来西亚（MY）"),
-        new("ID", "印度尼西亚（ID）"),
-        new("TH", "泰国（TH）"),
-        new("VN", "越南（VN）"),
-        new("PH", "菲律宾（PH）"),
-        new("AT", "奥地利（AT）"),
-        new("CH", "瑞士（CH）"),
-        new("BE", "比利时（BE）"),
-        new("IE", "爱尔兰（IE）"),
-        new("PT", "葡萄牙（PT）")
+        "CN", "HK", "TW", "US", "GB", "JP", "KR", "DE", "FR", "CA", "AU", "IN", "BR", "IT", "ES",
+        "RU", "NL", "SE", "NO", "DK", "FI", "PL", "TR", "MX", "NZ", "ZA", "SG", "MY", "ID", "TH",
+        "VN", "PH", "AT", "CH", "BE", "IE", "PT"
     ];
+
+    public static IReadOnlyList<CountryOption> CreateCountryOptions(Func<string, string> localize)
+    {
+        return CountryCodes.Select(code => new CountryOption(code, localize($"Country_{code}"))).ToList();
+    }
 
     public static string DefaultCountryCode()
     {
@@ -136,7 +107,7 @@ public static class MarketMapper
     private static string ResolveSupportedCode(string? countryCode)
     {
         string value = (countryCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (CountryOptions.Any(option => option.Code.Equals(value, StringComparison.OrdinalIgnoreCase)))
+        if (CountryCodes.Any(code => code.Equals(value, StringComparison.OrdinalIgnoreCase)))
         {
             return value;
         }

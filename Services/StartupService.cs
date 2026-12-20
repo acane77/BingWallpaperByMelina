@@ -6,6 +6,12 @@ public sealed class StartupService
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "BingWallpaperMelina";
+    private readonly LocalizationService _localization;
+
+    public StartupService(LocalizationService localization)
+    {
+        _localization = localization;
+    }
 
     public bool IsEnabled()
     {
@@ -18,7 +24,7 @@ public sealed class StartupService
     {
         using RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true)
             ?? Registry.CurrentUser.CreateSubKey(RunKeyPath)
-            ?? throw new InvalidOperationException("无法写入开机启动项。");
+            ?? throw new InvalidOperationException(_localization["StartupWriteFailed"]);
 
         if (!enabled)
         {
@@ -29,7 +35,7 @@ public sealed class StartupService
         string? exePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            throw new InvalidOperationException("无法确定程序路径。");
+            throw new InvalidOperationException(_localization["StartupPathFailed"]);
         }
 
         key.SetValue(ValueName, $"\"{exePath}\"");

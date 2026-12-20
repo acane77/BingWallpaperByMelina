@@ -32,7 +32,7 @@ public sealed partial class BingImage : ObservableObject
         {
             if (DateTime.TryParseExact(StartDate, "yyyyMMdd", null, System.Globalization.DateTimeStyles.None, out DateTime date))
             {
-                return date.ToString("yyyy年M月d日");
+                return date.ToString("D", System.Globalization.CultureInfo.CurrentCulture);
             }
 
             return StartDate;
@@ -40,4 +40,6 @@ public sealed partial class BingImage : ObservableObject
     }
 
     public string SearchQuery => string.IsNullOrWhiteSpace(Title) ? Copyright : Title;
+
+    public void RefreshDisplayDate() => OnPropertyChanged(nameof(DisplayDate));
 }

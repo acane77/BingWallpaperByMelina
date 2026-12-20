@@ -67,7 +67,7 @@
                             VerticalAlignment="Center"
                             Padding="0"
                             Command="{Binding ShowPreviousImageCommand}"
-                            ToolTip="上一张"
+                            ToolTip="{Binding Strings[PreviousImage]}"
                             Style="{StaticResource OverlayNavButtonStyle}">
                         <ui:SymbolIcon Symbol="ChevronLeft24" />
                     </Button>
@@ -78,7 +78,7 @@
                             VerticalAlignment="Center"
                             Padding="0"
                             Command="{Binding ShowNextImageCommand}"
-                            ToolTip="下一张"
+                            ToolTip="{Binding Strings[NextImage]}"
                             Style="{StaticResource OverlayNavButtonStyle}">
                         <ui:SymbolIcon Symbol="ChevronRight24" />
                     </Button>
@@ -101,12 +101,12 @@
                        TextWrapping="Wrap"
                        Visibility="{Binding CurrentImage.Description, Converter={StaticResource NullToVisibilityConverter}}" />
 
-            <ui:Button Content="应用为壁纸"
+            <ui:Button Content="{Binding Strings[ApplyWallpaper]}"
                        Appearance="Primary"
                        Margin="0,16,0,0"
                        HorizontalAlignment="Stretch"
                        Command="{Binding ApplyCurrentCommand}" />
-            <ui:Button Content="保存到本地"
+            <ui:Button Content="{Binding Strings[SaveLocal]}"
                        Margin="0,8,0,0"
                        HorizontalAlignment="Stretch"
                        Command="{Binding SaveCurrentCommand}" />
@@ -115,7 +115,7 @@
                        Command="{Binding SearchCurrentCommand}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Search24" Margin="0,0,8,0" />
-                    <TextBlock Text="搜索网页以了解详细信息" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Strings[SearchWeb]}" VerticalAlignment="Center" />
                 </StackPanel>
             </ui:Button>
         </StackPanel>

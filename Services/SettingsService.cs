@@ -65,5 +65,6 @@ public sealed class SettingsService
         settings.WallpaperStyle = WallpaperStyles.Normalize(settings.WallpaperStyle);
         settings.CountryCode = MarketMapper.NormalizeCountryCode(settings.CountryCode);
         settings.RefreshIntervalMinutes = Math.Clamp(settings.RefreshIntervalMinutes, 1, 1439);
+        settings.Language = LocalizationService.Parse(settings.Language).ToString();
     }
 }

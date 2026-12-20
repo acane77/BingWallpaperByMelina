@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using BingWallpaperMelina.Helpers;
 using BingWallpaperMelina.Models;
@@ -14,36 +15,50 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly BingImageService _bingImageService;
     private readonly WallpaperService _wallpaperService;
     private readonly StartupService _startupService;
+    private readonly LocalizationService _localization;
     private readonly AppSettings _settings;
     private bool _suppressPersist;
+    private bool _refreshingCollections;
 
     public MainViewModel(
         SettingsService settingsService,
         BingImageService bingImageService,
         WallpaperService wallpaperService,
-        StartupService startupService)
+        StartupService startupService,
+        LocalizationService localization)
     {
         _settingsService = settingsService;
         _bingImageService = bingImageService;
         _wallpaperService = wallpaperService;
         _startupService = startupService;
+        _localization = localization;
         _settings = settingsService.Load();
+        Strings = new LocStrings(_localization);
 
         _suppressPersist = true;
+        Language = LocalizationService.Parse(_settings.Language);
+        _localization.Apply(Language);
         AutoRefresh = _settings.AutoRefresh;
         RefreshIntervalMinutes = _settings.RefreshIntervalMinutes;
         WallpaperStyle = _settings.WallpaperStyle;
         CountryCode = MarketMapper.NormalizeCountryCode(_settings.CountryCode);
         StartWithWindows = _startupService.IsEnabled();
+        HideAppOnBlur = _settings.HideAppOnBlur;
         SelectedPage = "Home";
+        StatusText = _localization["Ready"];
+        RefreshLocalizedCollections();
         _suppressPersist = false;
     }
 
+    public LocStrings Strings { get; }
+
     public ObservableCollection<BingImage> Archive { get; } = [];
 
-    public IReadOnlyList<string> WallpaperStyleOptions { get; } = WallpaperStyles.All;
+    public ObservableCollection<StyleOption> WallpaperStyleOptions { get; } = [];
 
-    public IReadOnlyList<CountryOption> CountryOptions { get; } = MarketMapper.CountryOptions;
+    public ObservableCollection<CountryOption> CountryOptions { get; } = [];
+
+    public ObservableCollection<LanguageOption> LanguageOptions { get; } = [];
 
     [ObservableProperty]
     private string _selectedPage = "Home";
@@ -58,13 +73,16 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isBusy;
 
     [ObservableProperty]
-    private string _statusText = "准备就绪";
+    private string _statusText = string.Empty;
 
     [ObservableProperty]
     private bool _autoRefresh;
 
     [ObservableProperty]
     private bool _startWithWindows;
+
+    [ObservableProperty]
+    private bool _hideAppOnBlur;
 
     [ObservableProperty]
     private int _refreshIntervalMinutes;
@@ -76,13 +94,25 @@ public sealed partial class MainViewModel : ObservableObject
     private string _countryCode = "CN";
 
     [ObservableProperty]
+    private AppLanguage _language = AppLanguage.System;
+
+    [ObservableProperty]
     private int _homeIndex;
 
-    public string HomeDateText => CurrentImage is null ? "每日图片" : $"每日图片 · {CurrentImage.DisplayDate}";
+    public string HomeDateText => CurrentImage is null
+        ? _localization["DailyImage"]
+        : $"{_localization["DailyImage"]} · {CurrentImage.DisplayDate}";
 
     public string HomeIndexText => Archive.Count == 0
-        ? "第 1 个，共 1 个"
-        : $"第 {HomeIndex + 1} 个，共 {Archive.Count} 个";
+        ? _localization.Format("HomeIndex", 1, 1)
+        : _localization.Format("HomeIndex", HomeIndex + 1, Archive.Count);
+
+    public string UiFontFamily => _localization.ResolvedLanguage switch
+    {
+        "zh-Hans" => "Microsoft YaHei UI, Microsoft YaHei",
+        "ja" => "Yu Gothic UI, Meiryo UI, Meiryo",
+        _ => "Segoe UI"
+    };
 
     public bool CanShowPreviousImage => HomeIndex > 0;
 
@@ -217,13 +247,13 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsBusy = true;
-            StatusText = "正在加载图片...";
+            StatusText = _localization["LoadingImage"];
             await _bingImageService.EnsureDownloadedAsync(image);
             StatusText = image.Title;
         }
         catch (Exception ex)
         {
-            StatusText = $"加载失败：{ex.Message}";
+            StatusText = _localization.Format("LoadFailed", ex.Message);
         }
         finally
         {
@@ -240,6 +270,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnAutoRefreshChanged(bool value) => PersistSettings();
 
+    partial void OnHideAppOnBlurChanged(bool value) => PersistSettings();
+
     partial void OnStartWithWindowsChanged(bool value)
     {
         if (_suppressPersist)
@@ -251,14 +283,14 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _startupService.SetEnabled(value);
             PersistSettings();
-            StatusText = value ? "已开启跟随系统启动。" : "已关闭跟随系统启动。";
+            StatusText = value ? _localization["StartupOn"] : _localization["StartupOff"];
         }
         catch (Exception ex)
         {
             _suppressPersist = true;
             StartWithWindows = _startupService.IsEnabled();
             _suppressPersist = false;
-            StatusText = $"设置开机启动失败：{ex.Message}";
+            StatusText = _localization.Format("StartupFailed", ex.Message);
         }
     }
 
@@ -276,6 +308,31 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnWallpaperStyleChanged(string value) => PersistSettings();
 
+    partial void OnLanguageChanged(AppLanguage value)
+    {
+        _localization.Apply(value);
+        if (_refreshingCollections)
+        {
+            return;
+        }
+
+        RefreshLocalizedCollections();
+        foreach (BingImage image in Archive)
+        {
+            image.RefreshDisplayDate();
+        }
+
+        OnPropertyChanged(nameof(HomeDateText));
+        OnPropertyChanged(nameof(HomeIndexText));
+        OnPropertyChanged(nameof(UiFontFamily));
+        if (!IsBusy)
+        {
+            StatusText = _localization["Ready"];
+        }
+
+        PersistSettings();
+    }
+
     partial void OnCountryCodeChanged(string value)
     {
         string normalized = MarketMapper.NormalizeCountryCode(value);
@@ -292,12 +349,87 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private void RefreshLocalizedCollections()
+    {
+        bool previousSuppress = _suppressPersist;
+        string wallpaperStyle = WallpaperStyle;
+        string countryCode = CountryCode;
+        AppLanguage language = Language;
+        _suppressPersist = true;
+        _refreshingCollections = true;
+
+        Strings.Refresh();
+        RefreshLanguageOptions();
+        RefreshWallpaperStyleOptions();
+        RefreshCountryOptions();
+
+        WallpaperStyle = wallpaperStyle;
+        CountryCode = countryCode;
+        Language = language;
+        OnPropertyChanged(nameof(WallpaperStyle));
+        OnPropertyChanged(nameof(CountryCode));
+        OnPropertyChanged(nameof(Language));
+        _refreshingCollections = false;
+        _suppressPersist = previousSuppress;
+    }
+
+    private void RefreshLanguageOptions()
+    {
+        if (LanguageOptions.Count == 0)
+        {
+            LanguageOptions.Add(new LanguageOption(AppLanguage.System, _localization["FollowSystem"]));
+            LanguageOptions.Add(new LanguageOption(AppLanguage.En, "English"));
+            LanguageOptions.Add(new LanguageOption(AppLanguage.ZhHans, "简体中文"));
+            LanguageOptions.Add(new LanguageOption(AppLanguage.Ja, "日本語"));
+            return;
+        }
+
+        LanguageOptions[0].DisplayName = _localization["FollowSystem"];
+    }
+
+    private void RefreshWallpaperStyleOptions()
+    {
+        if (WallpaperStyleOptions.Count == 0)
+        {
+            foreach (string style in WallpaperStyles.All)
+            {
+                WallpaperStyleOptions.Add(new StyleOption(style, _localization[$"Style{style}"]));
+            }
+
+            return;
+        }
+
+        foreach (StyleOption option in WallpaperStyleOptions)
+        {
+            option.DisplayName = _localization[$"Style{option.Value}"];
+        }
+    }
+
+    private void RefreshCountryOptions()
+    {
+        IReadOnlyList<CountryOption> options = MarketMapper.CreateCountryOptions(key => _localization[key]);
+        if (CountryOptions.Count == 0)
+        {
+            foreach (CountryOption option in options)
+            {
+                CountryOptions.Add(option);
+            }
+
+            return;
+        }
+
+        for (int i = 0; i < CountryOptions.Count && i < options.Count; i++)
+        {
+            CountryOptions[i].DisplayName = options[i].DisplayName;
+        }
+    }
+
     private async Task RefreshImagesAsync(bool forceNetwork)
     {
         try
         {
             IsBusy = true;
-            StatusText = forceNetwork ? "正在获取 Bing 每日图片..." : "正在加载已缓存图片...";
+            StatusText = forceNetwork ? _localization["Fetching"] : _localization["LoadingCache"];
 
             IReadOnlyList<BingImage> images;
             if (forceNetwork || Archive.Count == 0)
@@ -317,7 +449,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (Archive.Count == 0)
             {
-                StatusText = "没有获取到图片。";
+                StatusText = _localization["NoImages"];
                 return;
             }
 
@@ -345,12 +477,12 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 bool applied = await ApplyImageAsync(CurrentImage);
                 StatusText = applied
-                    ? "检测到当前壁纸来自本应用，已自动切换。"
+                    ? _localization["AutoSwitched"]
                     : StatusText;
             }
             else
             {
-                StatusText = "图片已更新。当前桌面壁纸不是本应用设置的，未自动更改。";
+                StatusText = _localization["UpdatedNoApply"];
             }
 
             OnPropertyChanged(nameof(HomeDateText));
@@ -359,7 +491,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"刷新失败：{ex.Message}";
+            StatusText = _localization.Format("RefreshFailed", ex.Message);
         }
         finally
         {
@@ -384,13 +516,13 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsBusy = true;
-            StatusText = "正在加载图片...";
+            StatusText = _localization["LoadingImage"];
             await _bingImageService.EnsureDownloadedAsync(CurrentImage);
             StatusText = CurrentImage.Title;
         }
         catch (Exception ex)
         {
-            StatusText = $"加载失败：{ex.Message}";
+            StatusText = _localization.Format("LoadFailed", ex.Message);
         }
         finally
         {
@@ -423,19 +555,19 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsBusy = true;
-            StatusText = "正在设置壁纸...";
+            StatusText = _localization["Applying"];
             await _bingImageService.EnsureDownloadedAsync(image);
             string wallpaperPath = _bingImageService.CreateWallpaperCopy(image);
             _wallpaperService.Apply(wallpaperPath, WallpaperStyle);
             _settings.LastAppliedWallpaperPath = wallpaperPath;
             _settings.LastAppliedUtc = DateTime.UtcNow;
             PersistSettings();
-            StatusText = "壁纸已更新。";
+            StatusText = _localization["Applied"];
             return true;
         }
         catch (Exception ex)
         {
-            StatusText = $"设置壁纸失败：{ex.Message}";
+            StatusText = _localization.Format("ApplyFailed", ex.Message);
             return false;
         }
         finally
@@ -449,13 +581,13 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsBusy = true;
-            StatusText = "正在准备保存...";
+            StatusText = _localization["PreparingSave"];
             await _bingImageService.EnsureDownloadedAsync(image);
 
             Microsoft.Win32.SaveFileDialog dialog = new()
             {
-                Title = "保存图片到本地",
-                Filter = "JPEG 图片 (*.jpg)|*.jpg|所有文件 (*.*)|*.*",
+                Title = _localization["SaveDialogTitle"],
+                Filter = _localization["SaveDialogFilter"],
                 FileName = _bingImageService.SuggestFileName(image),
                 AddExtension = true,
                 DefaultExt = ".jpg",
@@ -467,17 +599,17 @@ public sealed partial class MainViewModel : ObservableObject
                 bool? result = dialog.ShowDialog();
                 if (result != true || string.IsNullOrWhiteSpace(dialog.FileName))
                 {
-                    StatusText = "已取消保存。";
+                    StatusText = _localization["SaveCanceled"];
                     return;
                 }
 
                 _bingImageService.SaveToFile(image, dialog.FileName);
-                StatusText = $"已保存到 {dialog.FileName}";
+                StatusText = _localization.Format("SavedTo", dialog.FileName);
             }
         }
         catch (Exception ex)
         {
-            StatusText = $"保存失败：{ex.Message}";
+            StatusText = _localization.Format("SaveFailed", ex.Message);
         }
         finally
         {
@@ -492,11 +624,29 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        _settings.Language = Language.ToString();
         _settings.AutoRefresh = AutoRefresh;
         _settings.StartWithWindows = StartWithWindows;
+        _settings.HideAppOnBlur = HideAppOnBlur;
         _settings.RefreshIntervalMinutes = RefreshIntervalMinutes;
         _settings.WallpaperStyle = WallpaperStyles.Normalize(WallpaperStyle);
         _settings.CountryCode = MarketMapper.NormalizeCountryCode(CountryCode);
         _settingsService.Save(_settings);
     }
+}
+
+public sealed class LocStrings : INotifyPropertyChanged
+{
+    private readonly LocalizationService _localization;
+
+    public LocStrings(LocalizationService localization)
+    {
+        _localization = localization;
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string this[string key] => _localization[key];
+
+    public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
 }

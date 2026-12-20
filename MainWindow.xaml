@@ -15,7 +15,7 @@
                  ResizeMode="CanResize"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
-                 FontFamily="Microsoft YaHei"
+                 FontFamily="{Binding UiFontFamily}"
                  Background="#F3F3F3">
     <ui:FluentWindow.Resources>
         <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
@@ -107,28 +107,28 @@
                 <StackPanel DockPanel.Dock="Bottom">
                     <Button Style="{StaticResource SettingsNavButtonStyle}"
                             Command="{Binding ShowSettingsCommand}"
-                            ToolTip="设置">
+                            ToolTip="{Binding Strings[Settings]}">
                         <StackPanel>
                             <ui:SymbolIcon Symbol="Settings24" HorizontalAlignment="Center" />
-                            <TextBlock Text="设置" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding Strings[Settings]}" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
                 <StackPanel>
                     <Button Style="{StaticResource HomeNavButtonStyle}"
                             Command="{Binding ShowHomeCommand}"
-                            ToolTip="主页">
+                            ToolTip="{Binding Strings[Home]}">
                         <StackPanel>
                             <ui:SymbolIcon Symbol="Home24" HorizontalAlignment="Center" />
-                            <TextBlock Text="主页" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding Strings[Home]}" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource LibraryNavButtonStyle}"
                             Command="{Binding ShowLibraryCommand}"
-                            ToolTip="库">
+                            ToolTip="{Binding Strings[Library]}">
                         <StackPanel>
                             <ui:SymbolIcon Symbol="Library24" HorizontalAlignment="Center" />
-                            <TextBlock Text="库" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding Strings[Library]}" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
