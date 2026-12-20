@@ -1,3 +1,4 @@
+using BingWallpaperMelina.Helpers;
 using Microsoft.Win32;
 
 namespace BingWallpaperMelina.Services;
@@ -38,6 +39,21 @@ public sealed class StartupService
             throw new InvalidOperationException(_localization["StartupPathFailed"]);
         }
 
-        key.SetValue(ValueName, $"\"{exePath}\"");
+        key.SetValue(ValueName, $"\"{exePath}\" {LaunchSource.StartupArgument}");
+    }
+
+    public void SyncStartupCommand()
+    {
+        try
+        {
+            if (IsEnabled())
+            {
+                SetEnabled(true);
+            }
+        }
+        catch
+        {
+            // Keep the app running even if the existing startup entry cannot be rewritten.
+        }
     }
 }

@@ -16,9 +16,19 @@ public partial class MainWindow : FluentWindow
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
-        Loaded += MainWindow_Loaded;
         Deactivated += MainWindow_Deactivated;
         Closing += MainWindow_Closing;
+    }
+
+    public Task InitializeAsync()
+    {
+        if (_initialized)
+        {
+            return Task.CompletedTask;
+        }
+
+        _initialized = true;
+        return _viewModel.InitializeAsync();
     }
 
     public void RequestExit()
@@ -46,17 +56,6 @@ public partial class MainWindow : FluentWindow
         }
 
         ShowAtBottomRight();
-    }
-
-    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_initialized)
-        {
-            return;
-        }
-
-        _initialized = true;
-        await _viewModel.InitializeAsync();
     }
 
     private void MainWindow_Deactivated(object? sender, EventArgs e)

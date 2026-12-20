@@ -1,6 +1,7 @@
 ﻿using System.Drawing;
 using System.Windows;
 using System.Windows.Resources;
+using BingWallpaperMelina.Helpers;
 using BingWallpaperMelina.Services;
 using BingWallpaperMelina.ViewModels;
 using Forms = System.Windows.Forms;
@@ -29,12 +30,14 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         LocalizationService localization = new();
         SettingsService settingsService = new();
         BingImageService bingImageService = new(localization);
         WallpaperService wallpaperService = new(localization);
         StartupService startupService = new(localization);
+        startupService.SyncStartupCommand();
         MainViewModel viewModel = new(settingsService, bingImageService, wallpaperService, startupService, localization);
 
         _localization = localization;
@@ -42,7 +45,13 @@ public partial class App : Application
         _mainWindow = new MainWindow(viewModel);
         MainWindow = _mainWindow;
         CreateTrayIcon();
-        _mainWindow.ShowAtBottomRight();
+
+        if (LaunchSource.ShouldShowWindowOnStartup(e.Args))
+        {
+            _mainWindow.ShowAtBottomRight();
+        }
+
+        _ = _mainWindow.InitializeAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
