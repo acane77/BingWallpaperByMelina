@@ -1,0 +1,123 @@
+<UserControl x:Class="BingWallpaperMelina.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:helpers="clr-namespace:BingWallpaperMelina.Helpers">
+    <UserControl.Resources>
+        <helpers:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
+        <Style x:Key="OverlayNavButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                CornerRadius="16"
+                                Background="#CCFFFFFF"
+                                RenderTransformOrigin="0.5,0.5">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#F2FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#E6D0E8F8" />
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.92" ScaleY="0.92" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  Padding="16,8,16,16"
+                  Background="#FFFFFF">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding HomeIndexText}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{Binding HomeDateText}"
+                           FontSize="14"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+
+            <Border CornerRadius="8"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                    Height="188"
+                    ClipToBounds="True">
+                <Grid>
+                    <Image Source="{Binding CurrentImage.Preview}"
+                           Stretch="UniformToFill" />
+                    <Button Width="32"
+                            Height="32"
+                            Margin="8,0,0,0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Padding="0"
+                            Command="{Binding ShowPreviousImageCommand}"
+                            ToolTip="上一张"
+                            Style="{StaticResource OverlayNavButtonStyle}">
+                        <ui:SymbolIcon Symbol="ChevronLeft24" />
+                    </Button>
+                    <Button Width="32"
+                            Height="32"
+                            Margin="0,0,8,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Padding="0"
+                            Command="{Binding ShowNextImageCommand}"
+                            ToolTip="下一张"
+                            Style="{StaticResource OverlayNavButtonStyle}">
+                        <ui:SymbolIcon Symbol="ChevronRight24" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="{Binding CurrentImage.Title}"
+                       Margin="0,14,0,0"
+                       FontSize="20"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{Binding CurrentImage.Copyright}"
+                       Margin="0,4,0,0"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{Binding CurrentImage.Description}"
+                       Margin="0,12,0,0"
+                       FontSize="13"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding CurrentImage.Description, Converter={StaticResource NullToVisibilityConverter}}" />
+
+            <ui:Button Content="应用为壁纸"
+                       Appearance="Primary"
+                       Margin="0,16,0,0"
+                       HorizontalAlignment="Stretch"
+                       Command="{Binding ApplyCurrentCommand}" />
+            <ui:Button Content="保存到本地"
+                       Margin="0,8,0,0"
+                       HorizontalAlignment="Stretch"
+                       Command="{Binding SaveCurrentCommand}" />
+            <ui:Button Margin="0,8,0,0"
+                       HorizontalAlignment="Stretch"
+                       Command="{Binding SearchCurrentCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Search24" Margin="0,0,8,0" />
+                    <TextBlock Text="搜索网页以了解详细信息" VerticalAlignment="Center" />
+                </StackPanel>
+            </ui:Button>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
