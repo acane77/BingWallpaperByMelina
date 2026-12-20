@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
 using BingWallpaperMelina.Helpers;
 using BingWallpaperMelina.Models;
 using BingWallpaperMelina.Services;
@@ -113,6 +115,10 @@ public sealed partial class MainViewModel : ObservableObject
         "ja" => "Yu Gothic UI, Meiryo UI, Meiryo",
         _ => "Segoe UI"
     };
+
+    public string AppVersionText => _localization.Format("Version", GetAppVersion());
+
+    public string LicenseText { get; } = LoadLicenseText();
 
     public bool CanShowPreviousImage => HomeIndex > 0;
 
@@ -325,6 +331,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HomeDateText));
         OnPropertyChanged(nameof(HomeIndexText));
         OnPropertyChanged(nameof(UiFontFamily));
+        OnPropertyChanged(nameof(AppVersionText));
         if (!IsBusy)
         {
             StatusText = _localization["Ready"];
@@ -615,6 +622,32 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private static string GetAppVersion()
+    {
+        Version? version = Assembly.GetExecutingAssembly().GetName().Version;
+        return version is null ? "1.0.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+    }
+
+    private static string LoadLicenseText()
+    {
+        Assembly assembly = Assembly.GetExecutingAssembly();
+        string? resourceName = assembly.GetManifestResourceNames()
+            .FirstOrDefault(name => name.EndsWith("LICENSE", StringComparison.OrdinalIgnoreCase));
+        if (resourceName is null)
+        {
+            return "MIT License";
+        }
+
+        using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            return "MIT License";
+        }
+
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd().Trim();
     }
 
     private void PersistSettings()

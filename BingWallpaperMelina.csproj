@@ -19,6 +19,7 @@
   <ItemGroup>
     <None Remove="Assets\wallpaper.ico" />
     <Resource Include="Assets\wallpaper.ico" />
+    <EmbeddedResource Include="LICENSE" />
   </ItemGroup>
 
   <ItemGroup>
