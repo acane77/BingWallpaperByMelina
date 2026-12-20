@@ -95,7 +95,7 @@ public sealed class BingImageService
 
     public async Task EnsureDownloadedAsync(BingImage image, CancellationToken cancellationToken = default)
     {
-        string fileName = $"{image.StartDate}_{Sanitize(image.Hash)}.jpg";
+        string fileName = $"{image.StartDate}_{Sanitize(image.Hash)}_UHD.jpg";
         string path = Path.Combine(_cacheDirectory, fileName);
         if (!File.Exists(path) || new FileInfo(path).Length == 0)
         {
@@ -278,10 +278,10 @@ public sealed class BingImageService
     {
         if (!string.IsNullOrWhiteSpace(urlBase))
         {
-            return Absolutize($"{urlBase}_1920x1080.jpg");
+            return Absolutize($"{urlBase}_UHD.jpg");
         }
 
-        return Absolutize(urlPath);
+        return Absolutize(urlPath.Replace("_1920x1080.jpg", "_UHD.jpg", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string BuildThumbnailUrl(string urlBase, string urlPath)
