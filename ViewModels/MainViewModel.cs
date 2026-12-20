@@ -136,7 +136,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        await RefreshImagesAsync(forceNetwork: ShouldFetchOnStartup());
+        bool shouldRefresh = ShouldFetchOnStartup();
+        await RefreshImagesAsync(forceNetwork: shouldRefresh, allowAutoApply: shouldRefresh);
     }
 
     public bool ShouldFetchOnStartup()
@@ -448,7 +449,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task RefreshImagesAsync(bool forceNetwork)
+    private async Task RefreshImagesAsync(bool forceNetwork, bool allowAutoApply = true)
     {
         try
         {
@@ -494,19 +495,25 @@ public sealed partial class MainViewModel : ObservableObject
                 PersistSettings();
             }
 
-            if (_wallpaperService.IsCurrentWallpaperFromApp(
-                    _bingImageService.CacheDirectory,
-                    _settings.LastAppliedWallpaperPath,
-                    _settings.LastAppliedUtc))
+            bool wallpaperFromApp = _wallpaperService.IsCurrentWallpaperFromApp(
+                _bingImageService.CacheDirectory,
+                _settings.LastAppliedWallpaperPath,
+                _settings.LastAppliedUtc);
+
+            if (allowAutoApply && wallpaperFromApp)
             {
                 bool applied = await ApplyImageAsync(CurrentImage);
                 StatusText = applied
                     ? _localization["AutoSwitched"]
                     : StatusText;
             }
-            else
+            else if (!wallpaperFromApp)
             {
                 StatusText = _localization["UpdatedNoApply"];
+            }
+            else
+            {
+                StatusText = CurrentImage.Title;
             }
 
             OnPropertyChanged(nameof(HomeDateText));
