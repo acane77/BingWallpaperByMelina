@@ -46,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
         CountryCode = MarketMapper.NormalizeCountryCode(_settings.CountryCode);
         StartWithWindows = _startupService.IsEnabled();
         HideAppOnBlur = _settings.HideAppOnBlur;
+        SwitchWallpaperOnPreview = _settings.SwitchWallpaperOnPreview;
         SelectedPage = "Home";
         StatusText = _localization["Ready"];
         RefreshLocalizedCollections();
@@ -85,6 +86,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _hideAppOnBlur;
+
+    [ObservableProperty]
+    private bool _switchWallpaperOnPreview;
 
     [ObservableProperty]
     private int _refreshIntervalMinutes;
@@ -250,12 +254,23 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SelectedArchiveImage = image;
+        int index = Archive.IndexOf(image);
+        if (index >= 0)
+        {
+            HomeIndex = index;
+            CurrentImage = image;
+            NotifyHomeNavigationChanged();
+            OnPropertyChanged(nameof(HomeDateText));
+            OnPropertyChanged(nameof(HomeIndexText));
+        }
+
         try
         {
             IsBusy = true;
             StatusText = _localization["LoadingImage"];
             await _bingImageService.EnsureDownloadedAsync(image);
             StatusText = image.Title;
+            await TryApplyPreviewWallpaperAsync(image);
         }
         catch (Exception ex)
         {
@@ -277,6 +292,8 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnAutoRefreshChanged(bool value) => PersistSettings();
 
     partial void OnHideAppOnBlurChanged(bool value) => PersistSettings();
+
+    partial void OnSwitchWallpaperOnPreviewChanged(bool value) => PersistSettings();
 
     partial void OnStartWithWindowsChanged(bool value)
     {
@@ -526,6 +543,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = _localization["LoadingImage"];
             await _bingImageService.EnsureDownloadedAsync(CurrentImage);
             StatusText = CurrentImage.Title;
+            await TryApplyPreviewWallpaperAsync(CurrentImage);
         }
         catch (Exception ex)
         {
@@ -535,6 +553,24 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private async Task TryApplyPreviewWallpaperAsync(BingImage image)
+    {
+        if (!SwitchWallpaperOnPreview)
+        {
+            return;
+        }
+
+        if (!_wallpaperService.IsCurrentWallpaperFromApp(
+                _bingImageService.CacheDirectory,
+                _settings.LastAppliedWallpaperPath,
+                _settings.LastAppliedUtc))
+        {
+            return;
+        }
+
+        await ApplyImageAsync(image);
     }
 
     private void NotifyHomeNavigationChanged()
@@ -661,6 +697,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.AutoRefresh = AutoRefresh;
         _settings.StartWithWindows = StartWithWindows;
         _settings.HideAppOnBlur = HideAppOnBlur;
+        _settings.SwitchWallpaperOnPreview = SwitchWallpaperOnPreview;
         _settings.RefreshIntervalMinutes = RefreshIntervalMinutes;
         _settings.WallpaperStyle = WallpaperStyles.Normalize(WallpaperStyle);
         _settings.CountryCode = MarketMapper.NormalizeCountryCode(CountryCode);

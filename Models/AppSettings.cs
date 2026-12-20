@@ -17,6 +17,9 @@ public sealed partial class AppSettings : ObservableObject
     private bool _hideAppOnBlur;
 
     [ObservableProperty]
+    private bool _switchWallpaperOnPreview;
+
+    [ObservableProperty]
     private int _refreshIntervalMinutes = 30;
 
     [ObservableProperty]
